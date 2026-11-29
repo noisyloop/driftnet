@@ -17,10 +17,14 @@ function loadStore(): DeviceStore {
     const parsed = JSON.parse(raw) as DeviceStore;
     if (!parsed || typeof parsed !== "object") return {};
     // Migrate records persisted before ipVersion existed (all were IPv4).
-    for (const rec of Object.values(parsed)) {
-      rec.ipVersion ??= 4;
+    // localStorage is untrusted: drop non-object records and coerce ipVersion.
+    const safe: DeviceStore = {};
+    for (const [ip, rec] of Object.entries(parsed)) {
+      if (ip === "__proto__" || !rec || typeof rec !== "object" || Array.isArray(rec)) continue;
+      rec.ipVersion = rec.ipVersion === 6 ? 6 : 4;
+      safe[ip] = rec;
     }
-    return parsed;
+    return safe;
   } catch {
     return {};
   }
